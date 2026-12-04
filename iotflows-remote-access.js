@@ -17,7 +17,6 @@
 
 var IoTFlows = require("./iotflows")
 var IoTFlowsManagedNodeRED = require("./iotflows-managed-nodered")
-const fetch = require('node-fetch');
 const si = require('systeminformation');
 var fs = require('fs');
 const Docker = require('dockerode');

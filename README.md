@@ -28,15 +28,15 @@ I) For Debian-Based Operating System (e.g. Ubuntu, MX Linux. Linux Mint Desktop,
 `bash <(sudo curl -s https://cdn.iotflows.com/update-nodejs-and-iotflows-remote-access.sh) --username=xxxx --password=yyyy --confirm-install`
 
 II) For Other Operating Systems:
-- Install npm and [Node.js](https://nodejs.org/en/)
-- Install IoTFlows Remote Access: `sudo npm install -g --unsafe-perm @iotflows/iotflows-remote-access`
+- Install [Node.js](https://nodejs.org/en/) 22.9 or later (Node.js 24 LTS recommended)
+- Install IoTFlows Remote Access: `sudo npm install -g @iotflows/iotflows-remote-access`
 - Connect the agent to the cloud: `sudo iotflows-remote-access username=xxxx password=yyyy command=reset_credentials`
 
 3. In the Remote Connections tab in the console, create and enable Remote SSH or Remote Node-RED and follow the instructions to connect to your device. The default credentials for remote Node-RED are `admin` and `password`.
 
 ## Installation
 ### Prerequisites
-To install IoTFlows Remote Access, you will need a supported version of [Node.js](https://nodejs.org/en/download/).
+To install IoTFlows Remote Access, you will need [Node.js](https://nodejs.org/en/download/) 22.9 or later (required by Node-RED 5). Node.js 24 LTS is recommended. Older distro packages (`apt install nodejs`) are usually too old; use [NodeSource](https://github.com/nodesource/distributions) or the installer script above instead.
 - If your operating system supports apt:
 `sudo apt update`
 `sudo apt install npm`
@@ -50,7 +50,7 @@ To install IoTFlows Remote Access, you will need a supported version of [Node.js
 
 ### IoT Device Setup
 1. Run the following commands on your device:   
-    * `sudo npm install -g --unsafe-perm @iotflows/iotflows-remote-access`
+    * `sudo npm install -g @iotflows/iotflows-remote-access`
     * `sudo iotflows-remote-access username=xxxx password=yyyy command=reset_credentials`
 2. Enter the remote access credentials (username and password)
 3. In IoTFlows Console, create a Remote Connection for Node-RED or SSH and follow the instructions to remotely access your device. 

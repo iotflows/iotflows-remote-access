@@ -18,8 +18,7 @@
 var http = require('http');
 var express = require("express");
 var fs = require("fs");
-var fetch = require('node-fetch');
-var runtime = require("@node-red/runtime");
+var path = require("path");
 const { exec, spawn } = require("child_process");
 
 class iotflows_managed_nodered {
@@ -127,21 +126,67 @@ class iotflows_managed_nodered {
 
         // Create a server
         this.server = http.createServer(self.app);
-        
-        // Initialise the runtime with a server and settings        
+
+        // Node-RED's own launcher (red.js) normalizes these settings, but embedding skips it
+        self.normalizeSettings(self.mergedSettings);
+
+        // Serve httpStatic folders, as Node-RED's launcher does
+        if (self.mergedSettings.httpStatic) {
+            self.mergedSettings.httpStatic.forEach(sp => self.app.use(sp.root, express.static(sp.path)));
+        }
+
+        // Initialise the runtime with a server and settings
         this.RED.init(self.server, self.mergedSettings);
 
         // Serve the editor UI from /red
-        this.app.use(self.mergedSettings.httpAdminRoot, this.RED.httpAdmin);
+        if (self.mergedSettings.httpAdminRoot !== false)
+            this.app.use(self.mergedSettings.httpAdminRoot, this.RED.httpAdmin);
 
         // Serve the http nodes UI from /api
-        this.app.use(self.mergedSettings.httpNodeRoot, this.RED.httpNode);
+        if (self.mergedSettings.httpNodeRoot !== false)
+            this.app.use(self.mergedSettings.httpNodeRoot, this.RED.httpNode);
 
         self.server.listen(self.mergedSettings.uiPort);
         // self.server.listen(2020);
 
         // Start the runtime
         this.RED.start();
+    }
+
+    // Same normalization as node-red/red.js: resolve httpRoot into httpAdminRoot/httpNodeRoot
+    // and turn httpStatic (a string in older settings) into [{path, root}]
+    normalizeSettings(settings)
+    {
+        const formatRoot = root => {
+            if (root[0] != "/") root = "/" + root;
+            if (root.slice(-1) != "/") root = root + "/";
+            return root;
+        }
+
+        if (settings.httpRoot === false) {
+            settings.httpAdminRoot = false;
+            settings.httpNodeRoot = false;
+        }
+        if (settings.httpAdminRoot !== false) {
+            settings.httpAdminRoot = formatRoot(settings.httpAdminRoot || settings.httpRoot || "/");
+        }
+        if (settings.httpNodeRoot !== false) {
+            settings.httpNodeRoot = formatRoot(settings.httpNodeRoot || settings.httpRoot || "/");
+        }
+        delete settings.httpRoot;
+
+        if (settings.httpStatic) {
+            settings.httpStaticRoot = formatRoot(settings.httpStaticRoot || "/");
+            const statics = Array.isArray(settings.httpStatic) ? settings.httpStatic : [settings.httpStatic];
+            const sanitised = [];
+            for (let sp of statics) {
+                if (typeof sp === "string") sp = { path: sp, root: "" };
+                else if (!sp || typeof sp !== "object" || !sp.path) continue;
+                sp.root = formatRoot(path.posix.join(settings.httpStaticRoot, formatRoot(sp.root || "/")));
+                sanitised.push(sp);
+            }
+            settings.httpStatic = sanitised.length ? sanitised : false;
+        }
     }
 
     async restart()

@@ -1,6 +1,6 @@
 {
   "name": "@iotflows/iotflows-remote-access",
-  "version": "2.1.3",
+  "version": "3.0.0",
   "description": "IoTFlows Remote Access and health monitoring tool.",
   "main": "index.js",
   "scripts": {
@@ -12,42 +12,13 @@
     "url": "https://github.com/iotflows/iotflows-remote-access.git"
   },
   "dependencies": {
-    "ajv": "6.12.0",
-    "bcryptjs": "^2.4.3",
-    "body-parser": "1.19.0",
-    "cheerio": "0.22.0",
-    "content-type": "1.0.4",
-    "cookie": "0.4.0",
-    "cookie-parser": "1.4.5",
-    "cors": "2.8.5",
-    "cron": "1.7.2",
-    "denque": "1.4.1",
-    "dockerode": "^3.3.4",
-    "dotenv": "^8.2.0",
-    "express": "^4.17.1",
-    "fs": "0.0.1-security",
-    "fs-extra": "8.1.0",
-    "fs.notify": "0.0.4",
-    "fswin": "^3.19.908",
-    "hash-sum": "2.0.0",
-    "https-proxy-agent": "5.0.0",
-    "iconv-lite": "0.5.1",
-    "inquirer": "^7.3.3",
-    "is-utf8": "0.2.1",
-    "js-yaml": "3.13.1",
-    "media-typer": "1.1.0",
-    "mqtt": "2.18.8",
-    "multer": "1.4.2",
-    "mustache": "4.0.1",
-    "node-fetch": "^2.6.1",
-    "node-red": "^1.2.5",
-    "node-red-contrib-iotflows": "^1.4.3",
-    "on-headers": "1.0.2",
-    "raw-body": "2.4.1",
-    "request": "2.88.0",
-    "systeminformation": "^5.8.0",
-    "ws": "6.2.1",
-    "xml2js": "0.4.23"
+    "dockerode": "^5.0.1",
+    "dotenv": "^18.0.10",
+    "express": "^4.22.1",
+    "mqtt": "^5.17.0",
+    "node-red": "^5.0.10",
+    "node-red-contrib-iotflows": "^2.0.0",
+    "systeminformation": "^5.33.31"
   },
   "keywords": [
     "iotflows",
@@ -67,5 +38,8 @@
     "Ulises Carrasco"
   ],
   "license": "Apache-2.0",
-  "bin": "index.js"
+  "bin": "index.js",
+  "engines": {
+    "node": ">=22.9.0"
+  }
 }

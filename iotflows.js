@@ -43,7 +43,7 @@ class iotflows {
             }            
         }
                 
-        this.client = mqtt.connect('wss://wss.connect.iotflows.com:443/mqtt', this.options)
+        this.client = mqtt.connect('wss://wss.connections.iotflows.com:443/mqtt', this.options)
 
         this.client.on('connect', function () {
             console.log("Connected to the server.")            

@@ -18,9 +18,7 @@
 
 "use strict";
 var IoTFlows = require("./iotflows")
-const inquirer = require('inquirer')
-const fetch = require('node-fetch');
-require('dotenv').config({path: '/etc/iotflows-remote-access/.env'})
+require('dotenv').config({path: '/etc/iotflows-remote-access/.env', quiet: true})
 var fs = require('fs');
 const { exec, spawn } = require("child_process");
 const { stringify } = require("querystring");
@@ -62,7 +60,7 @@ function verifyAssignment()
     return new Promise(resolve => {            
 
         // if username or password not found, not registered
-        if(!process.env.IOTFLOWS_REMOTE_ACCESS_USERNAME || !process.env.IOTFLOWS_REMOTE_ACCESS_PASSWORD) resolve(false)
+        if(!process.env.IOTFLOWS_REMOTE_ACCESS_USERNAME || !process.env.IOTFLOWS_REMOTE_ACCESS_PASSWORD) return resolve(false)
         
         // Auth header
         let authHeader = {'Authorization': 'Basic ' + Buffer.from(process.env.IOTFLOWS_REMOTE_ACCESS_USERNAME + ":" + process.env.IOTFLOWS_REMOTE_ACCESS_PASSWORD).toString("base64")}
@@ -102,7 +100,7 @@ function verifyRegistration()
 {
     return new Promise(resolve => {                    
         // if username or password not found, not registered
-        if(!process.env.IOTFLOWS_REMOTE_ACCESS_USERNAME || !process.env.IOTFLOWS_REMOTE_ACCESS_PASSWORD) resolve(false)
+        if(!process.env.IOTFLOWS_REMOTE_ACCESS_USERNAME || !process.env.IOTFLOWS_REMOTE_ACCESS_PASSWORD) return resolve(false)
         
         // Auth header
         let authHeader = {'Authorization': 'Basic ' + Buffer.from(process.env.IOTFLOWS_REMOTE_ACCESS_USERNAME + ":" + process.env.IOTFLOWS_REMOTE_ACCESS_PASSWORD).toString("base64")}
@@ -452,8 +450,6 @@ async function main()
     // verify if device is registered
     console.log("Verifying registeration...")
     var hasBeenRegistered = await verifyRegistration()    
-    console.log('verifyRegistration')
-    console.log(verifyRegistration)
 
     // if not regietered, try registration it every 60s
     var counter = 0
