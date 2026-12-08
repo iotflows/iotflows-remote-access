@@ -40,7 +40,7 @@ class iotflows_managed_nodered {
             mqttReconnectTime: 15000,
             serialReconnectTime: 15000,
             debugMaxLength: 1000,
-            userDir: __dirname + "/.node-red/",
+            userDir: self.prepareUserDir(),
             functionGlobalContext: {
                 os:require('os')                
             },    
@@ -151,6 +151,33 @@ class iotflows_managed_nodered {
 
         // Start the runtime
         this.RED.start();
+    }
+
+    // Keep Node-RED's userDir (flows, credentials, installed nodes) outside the npm package,
+    // so reinstalling or updating the package doesn't wipe it
+    prepareUserDir()
+    {
+        const userDir = "/etc/iotflows-remote-access/node-red/";
+        const legacyDir = path.join(__dirname, ".node-red");
+        try
+        {
+            if (!fs.existsSync(userDir))
+            {
+                fs.mkdirSync(userDir, { recursive: true, mode: 0o700 });
+                // Move flows from the old location inside the package, if there are any
+                if (fs.existsSync(legacyDir) && fs.readdirSync(legacyDir).some(f => /^flows.*\.json$/.test(f)))
+                {
+                    fs.cpSync(legacyDir, userDir, { recursive: true });
+                    console.log(`Migrated Node-RED data from ${legacyDir} to ${userDir}`);
+                }
+            }
+            return userDir;
+        }
+        catch(e)
+        {
+            console.error(`Cannot use ${userDir} for Node-RED, falling back to ${legacyDir}:`, e.message);
+            return legacyDir + "/";
+        }
     }
 
     // Same normalization as node-red/red.js: resolve httpRoot into httpAdminRoot/httpNodeRoot

@@ -23,6 +23,9 @@ PKG="@iotflows/iotflows-remote-access"
 LOG="/var/log/iotflows-remote-access-install.log"
 NODE_MAJOR=24          # Node.js major installed when Node.js is missing or too old
 ARMV6_NODE="22.23.1"   # last Node.js build available for armv6l (Pi Zero/1)
+CONF_DIR="/etc/iotflows-remote-access"
+NR_DIR="$CONF_DIR/node-red"   # Node-RED userDir: flows, credentials and installed nodes
+BACKUP_DIR="$CONF_DIR/backups"
 TICK=$'\033[1;32m✔\033[0m'
 CROSS=$'\033[1;31m✘\033[0m'
 
@@ -159,6 +162,53 @@ install_node_nodesource() {  # installs Node.js ${NODE_MAJOR} from the NodeSourc
   runlog apt-get install -y nodejs
 }
 
+flows_mtime() {  # mtime of the newest Node-RED flows file in directory $1, empty when there is none
+  $SUDO find "$1" -maxdepth 1 -name 'flows*.json' -printf '%T@\n' 2>/dev/null | sort -n | tail -n 1
+}
+
+has_flows() { [ -n "$(flows_mtime "$1")" ]; }
+
+legacy_nodered_dirs() {  # Node-RED userDirs used by older versions (inside the npm package)
+  local root pkg
+  for root in /usr/local/lib/node_modules /usr/lib/node_modules "$(npm root -g 2>/dev/null)"; do
+    [ -n "$root" ] || continue
+    for pkg in @iotflows/iotflows-remote-access iotflows-remote-access; do
+      [ -d "$root/$pkg/.node-red" ] && echo "$root/$pkg/.node-red"
+    done
+  done | sort -u
+}
+
+backup_nodered() {  # archive every Node-RED userDir that has flows, then move legacy flows to $NR_DIR
+  local d src="" t newest="" archive
+  $SUDO mkdir -p "$BACKUP_DIR" || return 1
+  $SUDO chmod 700 "$CONF_DIR" "$BACKUP_DIR"
+  for d in "$NR_DIR" $(legacy_nodered_dirs); do
+    has_flows "$d" || continue
+    archive="$BACKUP_DIR/node-red-$(date +%Y%m%d-%H%M%S)-$(echo "$d" | tr '/@' '__').tar.gz"
+    logmsg "Backing up $d to $archive"
+    runlog tar -czf "$archive" --exclude=node_modules -C "$d" . || return 1
+  done
+  # keep the 10 newest backups
+  $SUDO sh -c "ls -1t '$BACKUP_DIR'/node-red-*.tar.gz 2>/dev/null | tail -n +11 | xargs -r rm -f"
+
+  if ! has_flows "$NR_DIR"; then
+    # pick the legacy userDir with the most recently saved flows
+    for d in $(legacy_nodered_dirs); do
+      t=$(flows_mtime "$d")
+      [ -n "$t" ] || continue
+      if [ -z "$newest" ] || [ "${t%.*}" -gt "${newest%.*}" ]; then
+        src="$d"; newest="$t"
+      fi
+    done
+    if [ -n "$src" ]; then
+      logmsg "Moving Node-RED data from $src to $NR_DIR"
+      $SUDO mkdir -p "$NR_DIR" && runlog cp -a "$src/." "$NR_DIR/" || return 1
+    fi
+  fi
+  if [ -d "$NR_DIR" ]; then $SUDO chmod 700 "$NR_DIR"; fi
+  return 0
+}
+
 install_node_armv6() {  # armv6l has no Node.js 24 builds, so use the pinned Node.js 22 build
   remove_old_node
   local url tmp rc
@@ -177,6 +227,7 @@ install_node_armv6() {  # armv6l has no Node.js 24 builds, so use the pinned Nod
 
 echo ""
 echo "This script will:"
+echo "  - back up Node-RED flows to ${BACKUP_DIR} and keep them in ${NR_DIR}"
 echo "  - stop the IoTFlows Remote Access service and remove old installs"
 echo "  - install Node.js ${NODE_MAJOR} if Node.js is missing or older than 22.9.0"
 echo "  - install the latest ${PKG}"
@@ -210,6 +261,16 @@ if command -v systemctl >/dev/null 2>&1; then
   runlog systemctl stop iotflows-remote-access || true
 fi
 report "Stop IoTFlows Remote Access" 0
+
+# save Node-RED flows before anything is removed (older versions kept them inside the npm package)
+backup_nodered
+BACKUP_RC=$?
+report "Back up Node-RED flows to $CONF_DIR" $BACKUP_RC
+if [ $BACKUP_RC -ne 0 ]; then
+  echo ""
+  echo "Could not back up the Node-RED flows. Not removing anything. See $LOG for details."
+  exit 5
+fi
 
 # remove old agent installs (both the old and the current package name)
 runlog npm uninstall -g iotflows-remote-access || true
@@ -256,6 +317,12 @@ if [ $INSTALL_RC -ne 0 ]; then
   echo ""
   echo "Failed to install IoTFlows Remote Access. See $LOG for details."
   exit 3
+fi
+
+# reinstall nodes added from the Node-RED palette, so native modules match the current Node.js
+if [ -f "$NR_DIR/package.json" ]; then
+  runlog npm install --prefix "$NR_DIR" --omit=dev --no-fund --no-audit --loglevel=error
+  report "Reinstall Node-RED palette nodes" $?
 fi
 
 # register the credentials with the agent

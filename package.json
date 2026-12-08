@@ -1,6 +1,6 @@
 {
   "name": "@iotflows/iotflows-remote-access",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "description": "IoTFlows Remote Access and health monitoring tool.",
   "main": "index.js",
   "scripts": {

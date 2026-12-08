@@ -25,7 +25,7 @@ Check out https://docs.iotflows.com for full instructions on getting started.
 2. Run the following command on your IoT device:
 
 I) For Debian-Based Operating System (e.g. Ubuntu, MX Linux. Linux Mint Desktop, Raspberry Pi OS):
-`bash <(sudo curl -s https://cdn.iotflows.com/update-nodejs-and-iotflows-remote-access.sh) --username=xxxx --password=yyyy --confirm-install`
+`bash <(curl -s https://cdn.iotflows.com/update-nodejs-and-iotflows-remote-access-v5.sh) --username=xxxx --password=yyyy --confirm-install`
 
 II) For Other Operating Systems:
 - Install [Node.js](https://nodejs.org/en/) 22.9 or later (Node.js 24 LTS recommended)
@@ -63,3 +63,32 @@ To install IoTFlows Remote Access, you will need [Node.js](https://nodejs.org/en
 
     * To disable the service:
     `sudo systemctl disable iotflows-remote-access.service`
+
+## Updating
+On Debian-based systems, run the same installer script as in the Quick Start. It stops the service, backs up your Node-RED flows, installs Node.js if needed, installs the latest IoTFlows Remote Access and restarts the agent:
+
+`bash <(curl -s https://cdn.iotflows.com/update-nodejs-and-iotflows-remote-access-v5.sh) --username=xxxx --password=yyyy --confirm-install`
+
+On other systems, run `sudo npm install -g @iotflows/iotflows-remote-access` again.
+
+## Node-RED Data
+From version 3.0.1, Node-RED keeps its flows, credentials and nodes installed from the palette in `/etc/iotflows-remote-access/node-red/`, outside the npm package, so updates don't remove them.
+
+| Path | Contents |
+| --- | --- |
+| `/etc/iotflows-remote-access/node-red/flows.json` | Your flows |
+| `/etc/iotflows-remote-access/node-red/flows_cred.json` | Encrypted credentials used by your flows |
+| `/etc/iotflows-remote-access/node-red/node_modules/` | Nodes installed from the palette |
+| `/etc/iotflows-remote-access/backups/` | Flow backups made by the installer script (the 10 newest are kept) |
+
+Older versions kept this data inside the npm package (`<npm root -g>/@iotflows/iotflows-remote-access/.node-red/`). On first start, version 3.0.1 or later copies it to the new location automatically.
+
+> **Note:** Updating from a version before 3.0.1 with `npm install -g` or with older installer scripts (before v5) deletes the Node-RED flows. Back them up first:
+> `sudo cp -a "$(npm root -g)/@iotflows/iotflows-remote-access/.node-red" ~/node-red-backup`
+
+### Restoring a backup
+```
+sudo systemctl stop iotflows-remote-access.service
+sudo tar -xzf /etc/iotflows-remote-access/backups/<backup-file>.tar.gz -C /etc/iotflows-remote-access/node-red/
+sudo systemctl start iotflows-remote-access.service
+```
